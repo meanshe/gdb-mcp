@@ -31,3 +31,17 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# 构建产物与部署二进制（发布走包管理，不入库）
+/bin/
+/dist/
+code/bin/
+code/dist/
+
+# 运行期与本地数据
+*.log
+*.pid
+*.bak
+*.orig
+__pycache__/
+.workbuddy/
