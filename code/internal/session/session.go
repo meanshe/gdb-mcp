@@ -72,11 +72,11 @@ type Spec struct {
 	GdbPath    string // 已解析的 gdb 可执行文件
 	Elevated   bool   // sudo -n 起 gdb
 	Sysroot    string
-	Dirs       []string          // -gdb-set directories
-	SubstPath  [][2]string       // substitute-path from→to 对
-	PreCommand []string          // 启动早期原样下发的 MI/console 命令
-	StopNow    bool              // run 模式是否停在入口（set starti-style；默认 false）
-	IdleTTL    time.Duration     // 0 = 用全局
+	Dirs       []string      // -gdb-set directories
+	SubstPath  [][2]string   // substitute-path from→to 对
+	PreCommand []string      // 启动早期原样下发的 MI/console 命令
+	StopNow    bool          // run 模式是否停在入口（set starti-style；默认 false）
+	IdleTTL    time.Duration // 0 = 用全局
 }
 
 // Session 是一个逻辑调试会话。
@@ -85,21 +85,21 @@ type Session struct {
 	Name string
 	Spec Spec
 
-	mu       sync.Mutex
-	state    State
+	mu        sync.Mutex
+	state     State
 	createdAt time.Time
 	lastUsed  time.Time
 	lastError string
 
 	// 运行事实
-	gdbVersion  string
-	lastStop    map[string]any // 最近一次 *stopped payload
-	exitCode    *int
-	signalName  string
-	command     *exec.Cmd
-	client      *gdbmi.Client
-	doneCh      <-chan struct{} // gdb 进程 Wait 完成后 close
-	breakCount  int           // 本会话创建的断点数（事实计数，不做真相源）
+	gdbVersion string
+	lastStop   map[string]any // 最近一次 *stopped payload
+	exitCode   *int
+	signalName string
+	command    *exec.Cmd
+	client     *gdbmi.Client
+	doneCh     <-chan struct{} // gdb 进程 Wait 完成后 close
+	breakCount int             // 本会话创建的断点数（事实计数，不做真相源）
 
 	// execMu 串行化同会话 MI 命令（客户端内部另有 cmdMu，
 	// 这层锁把「状态迁移 + 命令 + 状态更新」做成临界区）。
@@ -347,25 +347,25 @@ func (s *Session) MarkStopped() {
 
 // Info 是 gdb_list 的会话快照（snake_case，JSON 边界友好）。
 type Info struct {
-	Session      string         `json:"session"`
-	Name         string         `json:"name,omitempty"`
-	Mode         string         `json:"mode"`
-	Program      string         `json:"program,omitempty"`
-	PID          int            `json:"pid,omitempty"`
-	Target       string         `json:"target,omitempty"`
-	Core         string         `json:"core,omitempty"`
-	GdbPath      string         `json:"gdb_path"`
-	GdbVersion   string         `json:"gdb_version"`
-	Elevated     bool           `json:"elevated"`
-	State        State          `json:"state"`
-	ReadOnly     bool           `json:"read_only"`
-	LastStop     map[string]any `json:"last_stop,omitempty"`
-	ExitCode     *int           `json:"exit_code,omitempty"`
-	Signal       string         `json:"signal,omitempty"`
-	CreatedAt    int64          `json:"created_at"`
-	LastUsedAt   int64          `json:"last_used_at"`
-	IdleS        int64          `json:"idle_s"`
-	LastError    string         `json:"last_error,omitempty"`
+	Session    string         `json:"session"`
+	Name       string         `json:"name,omitempty"`
+	Mode       string         `json:"mode"`
+	Program    string         `json:"program,omitempty"`
+	PID        int            `json:"pid,omitempty"`
+	Target     string         `json:"target,omitempty"`
+	Core       string         `json:"core,omitempty"`
+	GdbPath    string         `json:"gdb_path"`
+	GdbVersion string         `json:"gdb_version"`
+	Elevated   bool           `json:"elevated"`
+	State      State          `json:"state"`
+	ReadOnly   bool           `json:"read_only"`
+	LastStop   map[string]any `json:"last_stop,omitempty"`
+	ExitCode   *int           `json:"exit_code,omitempty"`
+	Signal     string         `json:"signal,omitempty"`
+	CreatedAt  int64          `json:"created_at"`
+	LastUsedAt int64          `json:"last_used_at"`
+	IdleS      int64          `json:"idle_s"`
+	LastError  string         `json:"last_error,omitempty"`
 }
 
 // Describe 返回会话事实快照。

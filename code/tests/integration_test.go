@@ -11,8 +11,8 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	mcpframework "github.com/meanshe/gdb-mcp/internal/mcp"
 	"github.com/meanshe/gdb-mcp/internal/config"
+	mcpframework "github.com/meanshe/gdb-mcp/internal/mcp"
 	"github.com/meanshe/gdb-mcp/internal/paths"
 	"github.com/meanshe/gdb-mcp/internal/session"
 	"github.com/meanshe/gdb-mcp/internal/tools"

@@ -57,17 +57,17 @@ HTTP 监听地址解析优先级：--addr 显式传参 > GDB_MCP_HTTP_ADDR 环�
   gdb-mcp serve --http --daemon             # HTTP 常驻并转入后台
   gdb-mcp serve --http --addr 0.0.0.0:18101 # 对局域网开放（token 鉴权仍在）
   GDB_MCP_HTTP_ADDR=0.0.0.0:19000 gdb-mcp serve --http --daemon  # 配置化端口`,
-	Args: cobra.NoArgs,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		opts.configPath = gf.configFile
-		opts.addrChanged = cmd.Flags().Changed("addr")
-		return runServe(cmd, *gf, opts)
-	},
-}
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			opts.configPath = gf.configFile
+			opts.addrChanged = cmd.Flags().Changed("addr")
+			return runServe(cmd, *gf, opts)
+		},
+	}
 
-cmd.Flags().BoolVar(&opts.http, "http", false, "使用 Streamable HTTP 传输（默认 stdio）")
-cmd.Flags().StringVar(&opts.addr, "addr", "",
-	"HTTP 监听地址（默认取 GDB_MCP_HTTP_ADDR，再默认 127.0.0.1:18101）")
+	cmd.Flags().BoolVar(&opts.http, "http", false, "使用 Streamable HTTP 传输（默认 stdio）")
+	cmd.Flags().StringVar(&opts.addr, "addr", "",
+		"HTTP 监听地址（默认取 GDB_MCP_HTTP_ADDR，再默认 127.0.0.1:18101）")
 	cmd.Flags().StringVar(&opts.tokenPath, "token-file", "", "token 文件路径（默认 ~/.config/gdb-mcp/token）")
 	cmd.Flags().StringVar(&opts.pidFile, "pid-file", "", "把进程 PID 写入该文件（默认 ~/.config/gdb-mcp/gdb-mcp.pid）")
 	cmd.Flags().StringVar(&opts.logFile, "log-file", "", "后台模式日志（默认 ~/.config/gdb-mcp/gdb-mcp.log）")
@@ -262,8 +262,8 @@ func configBaseDir() string {
 	return filepath.Join(home, ".config", "gdb-mcp")
 }
 
-func defaultPIDPath() string  { return filepath.Join(configBaseDir(), "gdb-mcp.pid") }
-func defaultLogPath() string  { return filepath.Join(configBaseDir(), "gdb-mcp.log") }
+func defaultPIDPath() string { return filepath.Join(configBaseDir(), "gdb-mcp.pid") }
+func defaultLogPath() string { return filepath.Join(configBaseDir(), "gdb-mcp.log") }
 
 // httpReadyTimeout 等后台子进程就绪（pid 文件出现或退出）的默认上限：
 // 覆盖 gdb 探测 + 端口监听启动的冷启动时间。

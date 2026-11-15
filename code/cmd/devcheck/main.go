@@ -75,7 +75,7 @@ func main() {
 		if sampleHasSymbols {
 			check("act(break "+mainSym+")", a.OK && a.BpNumber != "", err, a.Message)
 		} else {
-			skip("act(break "+mainSym+")（样本无符号）")
+			skip("act(break " + mainSym + ")（样本无符号）")
 		}
 		breakNo := a.BpNumber
 
@@ -176,7 +176,7 @@ func main() {
 			})
 			check("act(print 局部变量 n)", a.OK, nil, a.Message)
 		} else {
-			skip("act(break "+workerSym+" async)（样本无符号）")
+			skip("act(break " + workerSym + " async)（样本无符号）")
 			w := false
 			a, err = tools.ActHandler(ctx, rt, tools.ActIn{
 				Session: startOut.Session, Action: "continue", Wait: &w,

@@ -22,19 +22,19 @@ type Client struct {
 	in  io.WriteCloser // → gdb stdin
 	out *bufio.Reader  // ← gdb stdout
 
-	cmdMu    sync.Mutex // 串行化 command()
-	condMu   sync.Mutex
-	cond     *sync.Cond // 行到达通知（对齐参考工程 threading.Condition）
-	pending  []string
-	eof      bool
-	closed   bool
-	exitCh   chan struct{} // reader 退出即 close
+	cmdMu   sync.Mutex // 串行化 command()
+	condMu  sync.Mutex
+	cond    *sync.Cond // 行到达通知（对齐参考工程 threading.Condition）
+	pending []string
+	eof     bool
+	closed  bool
+	exitCh  chan struct{} // reader 退出即 close
 
 	consoleLog []string // 最近 console 输出环形缓冲
 	stderrTail []string // gdb 自身 stderr 尾部（诊断用）
 
-	consoleMu     sync.Mutex
-	stderrTailMu  sync.Mutex
+	consoleMu    sync.Mutex
+	stderrTailMu sync.Mutex
 }
 
 // NewClient 绑定 gdb 进程的三条流并启动读循环。

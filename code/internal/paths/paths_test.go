@@ -11,7 +11,7 @@ func TestTranslator(t *testing.T) {
 		{`Z:\app\build\hello.exe`, "/srv/workspaces/app/build/hello.exe"},
 		{"z:/App/x", "/srv/workspaces/App/x"}, // 大小写不敏感
 		{"/srv/workspaces/x", "/srv/workspaces/x"},
-		{"/usr/bin/tool", "/usr/bin/tool"},           // 未命中透传
+		{"/usr/bin/tool", "/usr/bin/tool"},                   // 未命中透传
 		{"C:/Windows/notepad.exe", "C:/Windows/notepad.exe"}, // 非映射盘透传
 		{"", ""},
 	}

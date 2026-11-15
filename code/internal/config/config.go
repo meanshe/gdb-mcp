@@ -23,15 +23,15 @@ type Config struct {
 	// AllowSudo 允许 gdb_start 使用 elevated=true（默认开）。
 	AllowSudo bool
 
-	ActionTimeout time.Duration // MI 命令默认超时 15s（对齐参考工程 action_timeout_s）
-	StopTimeout   time.Duration // 等 *stopped 记录默认超时 30s
-	AttachTimeout time.Duration // attach 等待超时 20s
-	SessionTTL    time.Duration // 空闲回收 1800s
-	MaxLifetime   time.Duration // 绝对存活上限 4h
+	ActionTimeout  time.Duration // MI 命令默认超时 15s（对齐参考工程 action_timeout_s）
+	StopTimeout    time.Duration // 等 *stopped 记录默认超时 30s
+	AttachTimeout  time.Duration // attach 等待超时 20s
+	SessionTTL     time.Duration // 空闲回收 1800s
+	MaxLifetime    time.Duration // 绝对存活上限 4h
 	ReaperInterval time.Duration // reaper 周期 30s（gdb 会话重，节奏比 ssh-mcp 慢一倍）
-	MaxSessions   int           // 默认 4：每会话占一个 ptrace + 一个 inferior
-	HistorySize   int           // tombstone 保留 20 条
-	CloseGrace    time.Duration // 关闭宽限 2s
+	MaxSessions    int           // 默认 4：每会话占一个 ptrace + 一个 inferior
+	HistorySize    int           // tombstone 保留 20 条
+	CloseGrace     time.Duration // 关闭宽限 2s
 
 	// InferiorOutputBytes 是 inferior stdout/stderr 排空缓冲的字节上限（output action）。
 	InferiorOutputBytes int
@@ -80,24 +80,24 @@ func Load(path string) (*Config, error) {
 	}
 
 	c := &Config{
-		GdbCandidates:  splitCandidates(defaultGdbCandidates),
-		SudoPath:       defaultSudoPath,
-		AllowSudo:      true,
-		ActionTimeout:  defaultActionTimeout * time.Second,
-		StopTimeout:    defaultStopTimeout * time.Second,
-		AttachTimeout:  defaultAttachTimeout * time.Second,
-		SessionTTL:     defaultSessionTTL * time.Second,
-		MaxLifetime:    defaultMaxLifetime * time.Second,
-		ReaperInterval: defaultReaperInterva * time.Second,
-		MaxSessions:    defaultMaxSessions,
-		HistorySize:    defaultHistorySize,
-		CloseGrace:     defaultCloseGraceMS * time.Millisecond,
+		GdbCandidates:       splitCandidates(defaultGdbCandidates),
+		SudoPath:            defaultSudoPath,
+		AllowSudo:           true,
+		ActionTimeout:       defaultActionTimeout * time.Second,
+		StopTimeout:         defaultStopTimeout * time.Second,
+		AttachTimeout:       defaultAttachTimeout * time.Second,
+		SessionTTL:          defaultSessionTTL * time.Second,
+		MaxLifetime:         defaultMaxLifetime * time.Second,
+		ReaperInterval:      defaultReaperInterva * time.Second,
+		MaxSessions:         defaultMaxSessions,
+		HistorySize:         defaultHistorySize,
+		CloseGrace:          defaultCloseGraceMS * time.Millisecond,
 		InferiorOutputBytes: defaultOutputBytes,
-		PathMap:        defaultPathMap,
-		HTTPAddr:       defaultHTTPAddr,
-		LogLevel:       defaultLogLevel,
-		MinGdbMajor:    7,
-		MinGdbMinor:    11,
+		PathMap:             defaultPathMap,
+		HTTPAddr:            defaultHTTPAddr,
+		LogLevel:            defaultLogLevel,
+		MinGdbMajor:         7,
+		MinGdbMinor:         11,
 	}
 
 	str := func(key string, dst *string) {
@@ -241,18 +241,18 @@ func LookupFileValue(path, key string) (string, bool) {
 // Redact 返回可安全写日志的配置快照。本配置不含任何凭据。
 func (c *Config) Redact() map[string]any {
 	return map[string]any{
-		"gdb_candidates": c.GdbCandidates,
-		"sudo_path":      c.SudoPath,
-		"allow_sudo":     c.AllowSudo,
-		"action_timeout": c.ActionTimeout.String(),
-		"stop_timeout":   c.StopTimeout.String(),
-		"max_sessions":   c.MaxSessions,
-		"session_ttl":    c.SessionTTL.String(),
-		"max_lifetime":   c.MaxLifetime.String(),
+		"gdb_candidates":  c.GdbCandidates,
+		"sudo_path":       c.SudoPath,
+		"allow_sudo":      c.AllowSudo,
+		"action_timeout":  c.ActionTimeout.String(),
+		"stop_timeout":    c.StopTimeout.String(),
+		"max_sessions":    c.MaxSessions,
+		"session_ttl":     c.SessionTTL.String(),
+		"max_lifetime":    c.MaxLifetime.String(),
 		"reaper_interval": c.ReaperInterval.String(),
-		"path_map":       c.PathMap,
-		"http_addr":      c.HTTPAddr,
-		"log_level":      c.LogLevel,
+		"path_map":        c.PathMap,
+		"http_addr":       c.HTTPAddr,
+		"log_level":       c.LogLevel,
 	}
 }
 

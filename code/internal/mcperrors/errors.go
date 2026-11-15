@@ -24,16 +24,16 @@ const (
 	CodeSessionLimit    Code = "SESSION_LIMIT"
 
 	// GDB 与目标环境
-	CodeGdbNotFound         Code = "GDB_NOT_FOUND"         // 探测不到 gdb 二进制
-	CodeGdbVersionOld       Code = "GDB_VERSION_UNSUPPORTED" // gdb 版本低于最低支持（7.11）
-	CodeTargetUnreachable   Code = "TARGET_UNREACHABLE"    // gdbserver 地址连不通
-	CodeProgramNotFound     Code = "PROGRAM_NOT_FOUND"     // 被调试程序不存在
-	CodeCoreNotFound        Code = "CORE_NOT_FOUND"        // core 文件不存在
-	CodeInferiorExited      Code = "INFERIOR_EXITED"       // 被调试进程已退出
-	CodeMiTimeout           Code = "MI_TIMEOUT"            // MI 命令超时（多数情况作为正常结果返回）
-	CodeMiProtocol          Code = "MI_PROTOCOL"           // MI 流异常（管道断裂等）
-	CodeReadOnlySession     Code = "READ_ONLY_SESSION"     // core 只读会话不接受执行类动作
-	CodeGdbNotStopped       Code = "GDB_NOT_STOPPED"       // 目标处于 running 态，当前动作要求 stopped
+	CodeGdbNotFound       Code = "GDB_NOT_FOUND"           // 探测不到 gdb 二进制
+	CodeGdbVersionOld     Code = "GDB_VERSION_UNSUPPORTED" // gdb 版本低于最低支持（7.11）
+	CodeTargetUnreachable Code = "TARGET_UNREACHABLE"      // gdbserver 地址连不通
+	CodeProgramNotFound   Code = "PROGRAM_NOT_FOUND"       // 被调试程序不存在
+	CodeCoreNotFound      Code = "CORE_NOT_FOUND"          // core 文件不存在
+	CodeInferiorExited    Code = "INFERIOR_EXITED"         // 被调试进程已退出
+	CodeMiTimeout         Code = "MI_TIMEOUT"              // MI 命令超时（多数情况作为正常结果返回）
+	CodeMiProtocol        Code = "MI_PROTOCOL"             // MI 流异常（管道断裂等）
+	CodeReadOnlySession   Code = "READ_ONLY_SESSION"       // core 只读会话不接受执行类动作
+	CodeGdbNotStopped     Code = "GDB_NOT_STOPPED"         // 目标处于 running 态，当前动作要求 stopped
 
 	// 权限
 	CodePtraceDenied     Code = "PTRACE_DENIED"     // attach 被 yama/ptrace 拒绝

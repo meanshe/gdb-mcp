@@ -23,7 +23,7 @@ build_one() {
   [[ -n "$suffix" ]] && out="dist/gdb-mcp-${goos}-${suffix}"
   [[ "$goos" == "windows" ]] && out="$out.exe"
   CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" GOARM="$goarm" \
-    go build -trimpath -ldflags "$LDFLAGS" -o "$out" ./cmd/gdb-mcp
+    go build -trimpath -buildmode=exe -ldflags "$LDFLAGS" -o "$out" ./cmd/gdb-mcp
 }
 
 TARGETS=("$@")

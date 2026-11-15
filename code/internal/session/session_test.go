@@ -102,8 +102,8 @@ func TestRecordStop(t *testing.T) {
 // U17：gdb 版本解析。
 func TestParseGdbVersion(t *testing.T) {
 	cases := []struct {
-		line           string
-		major, minor   int
+		line         string
+		major, minor int
 	}{
 		{"GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1", 15, 1},
 		{"GNU gdb (Ubuntu 7.11.1-0ubuntu1~16.5) 7.11.1", 7, 11},

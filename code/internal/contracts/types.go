@@ -31,14 +31,14 @@ type StartInput struct {
 
 	Name string `json:"name,omitempty" jsonschema:"会话名，复用键；字母数字开头，可含 _ . -，最长 64 字符；留空自动生成 dbg-<12hex>"`
 
-	GdbPath string `json:"gdb_path,omitempty" jsonschema:"gdb 可执行文件；默认按 gdb-multiarch → aarch64-linux-gnu-gdb → gdb 顺序探测（GDB_MCP_GDB_CANDIDATES 可改）"`
-	Cwd     string `json:"cwd,omitempty" jsonschema:"gdb 进程工作目录（inferior 继承），默认服务进程当前目录"`
+	GdbPath  string `json:"gdb_path,omitempty" jsonschema:"gdb 可执行文件；默认按 gdb-multiarch → aarch64-linux-gnu-gdb → gdb 顺序探测（GDB_MCP_GDB_CANDIDATES 可改）"`
+	Cwd      string `json:"cwd,omitempty" jsonschema:"gdb 进程工作目录（inferior 继承），默认服务进程当前目录"`
 	Elevated *bool  `json:"elevated,omitempty" jsonschema:"true 时用 sudo -n 启动 gdb，用于 attach 其它用户的进程；需 sudoers NOPASSWD"`
 
-	Sysroot       string          `json:"sysroot,omitempty" jsonschema:"交叉调试：set sysroot（目标 rootfs 或其在本机的镜像路径），用于解析 libc 等共享库符号"`
-	SubstitutePath *SubstitutePath `json:"substitute_path,omitempty" jsonschema:"DWARF 源码路径重映射：构建时路径→服务端可见路径。未指定时自动注入 GDB_MCP_PATH_MAP 的反向映射"`
-	ExtraSearchDirs []string      `json:"extra_search_dirs,omitempty" jsonschema:"gdb directories 追加的源文件/符号搜索目录"`
-	PreCommands   []string        `json:"pre_commands,omitempty" jsonschema:"会话建立后、进入停止点前按序原样下发的命令；完整 MI 命令（以 - 开头）按 MI 执行，其余按 console 执行；任一失败则整个 start 失败"`
+	Sysroot         string          `json:"sysroot,omitempty" jsonschema:"交叉调试：set sysroot（目标 rootfs 或其在本机的镜像路径），用于解析 libc 等共享库符号"`
+	SubstitutePath  *SubstitutePath `json:"substitute_path,omitempty" jsonschema:"DWARF 源码路径重映射：构建时路径→服务端可见路径。未指定时自动注入 GDB_MCP_PATH_MAP 的反向映射"`
+	ExtraSearchDirs []string        `json:"extra_search_dirs,omitempty" jsonschema:"gdb directories 追加的源文件/符号搜索目录"`
+	PreCommands     []string        `json:"pre_commands,omitempty" jsonschema:"会话建立后、进入停止点前按序原样下发的命令；完整 MI 命令（以 - 开头）按 MI 执行，其余按 console 执行；任一失败则整个 start 失败"`
 
 	StopAtEntry bool `json:"stop_at_entry,omitempty" jsonschema:"run 模式：用 starti 停在第一条指令（默认 false，直接跑到断点或首个停止点）"`
 	IdleTTLS    int  `json:"idle_ttl_s,omitempty" jsonschema:"该会话空闲回收秒数，默认取全局 GDB_MCP_SESSION_TTL_S"`
@@ -46,27 +46,27 @@ type StartInput struct {
 
 // StartOutput 是 gdb_start 的结果事实。
 type StartOutput struct {
-	OK         bool           `json:"ok"`
-	Session    string         `json:"session"`
-	Name       string         `json:"name,omitempty"`
-	Mode       string         `json:"mode"`
-	State      string         `json:"state"`
-	GdbPath    string         `json:"gdb_path"`
-	GdbVersion string         `json:"gdb_version"`
-	Elevated   bool           `json:"elevated"`
-	Program    string         `json:"program,omitempty"`
-	ProgramIn  string         `json:"program_in,omitempty"` // 翻译前的原样输入（回显用）
-	PID        int            `json:"pid,omitempty"`
-	PidInferior int           `json:"pid_inferior,omitempty"` // run 后 gdb 报告的实际 inferior pid
-	Target     string         `json:"target,omitempty"`
-	Core       string         `json:"core,omitempty"`
-	PathTranslated bool      `json:"path_translated,omitempty"` // 入参命中过 PATH_MAP
-	ReadOnly   bool           `json:"read_only"`               // core 会话
-	LastStop   map[string]any `json:"last_stop,omitempty"`     // 初始停止现场（reason/frame）
-	Hints      []string       `json:"hints,omitempty"`         // 非致命事实（如 remote 请用 continue）
-	Code       string         `json:"code,omitempty"`
-	Message    string         `json:"message,omitempty"`
-	Hint       string         `json:"hint,omitempty"`
+	OK             bool           `json:"ok"`
+	Session        string         `json:"session"`
+	Name           string         `json:"name,omitempty"`
+	Mode           string         `json:"mode"`
+	State          string         `json:"state"`
+	GdbPath        string         `json:"gdb_path"`
+	GdbVersion     string         `json:"gdb_version"`
+	Elevated       bool           `json:"elevated"`
+	Program        string         `json:"program,omitempty"`
+	ProgramIn      string         `json:"program_in,omitempty"` // 翻译前的原样输入（回显用）
+	PID            int            `json:"pid,omitempty"`
+	PidInferior    int            `json:"pid_inferior,omitempty"` // run 后 gdb 报告的实际 inferior pid
+	Target         string         `json:"target,omitempty"`
+	Core           string         `json:"core,omitempty"`
+	PathTranslated bool           `json:"path_translated,omitempty"` // 入参命中过 PATH_MAP
+	ReadOnly       bool           `json:"read_only"`                 // core 会话
+	LastStop       map[string]any `json:"last_stop,omitempty"`       // 初始停止现场（reason/frame）
+	Hints          []string       `json:"hints,omitempty"`           // 非致命事实（如 remote 请用 continue）
+	Code           string         `json:"code,omitempty"`
+	Message        string         `json:"message,omitempty"`
+	Hint           string         `json:"hint,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -87,18 +87,18 @@ type ActInput struct {
 	Hardware  bool     `json:"hardware,omitempty" jsonschema:"break：使用硬件断点（-break-insert -h），嵌入式目标常用"`
 	Temporary bool     `json:"temporary,omitempty" jsonschema:"break：临时断点（命中即删）"`
 
-	Count *int `json:"count,omitempty" jsonschema:"step/next/stepi/nexti：重复次数，默认 1"`
-	MaxFrames int `json:"max_frames,omitempty" jsonschema:"bt：最多帧数，0→全部（至 bt 默认深度限制）"`
+	Count     *int `json:"count,omitempty" jsonschema:"step/next/stepi/nexti：重复次数，默认 1"`
+	MaxFrames int  `json:"max_frames,omitempty" jsonschema:"bt：最多帧数，0→全部（至 bt 默认深度限制）"`
 
 	ThreadID int `json:"thread_id,omitempty" jsonschema:"thread：切换当前线程号；thread 动作必填"`
 
-	Address string `json:"address,omitempty" jsonschema:"memory/mem_write：起始地址（如 0x7ffd1234、&var）"`
-	Length  int    `json:"length,omitempty" jsonschema:"memory：读取字节数（1-4096）；mem_write：写入字节数（1-1024）"`
-	WordSize int   `json:"word_size,omitempty" jsonschema:"memory：每行字节数 1/2/4/8，默认 4"`
+	Address  string `json:"address,omitempty" jsonschema:"memory/mem_write：起始地址（如 0x7ffd1234、&var）"`
+	Length   int    `json:"length,omitempty" jsonschema:"memory：读取字节数（1-4096）；mem_write：写入字节数（1-1024）"`
+	WordSize int    `json:"word_size,omitempty" jsonschema:"memory：每行字节数 1/2/4/8，默认 4"`
 	Data     string `json:"data,omitempty" jsonschema:"mem_write：十六进制字节串，如 41 42 43 或 0x41,0x42"`
 
-	Wait *bool `json:"wait,omitempty" jsonschema:"run/continue/step/next/finish/stepi/nexti：true（默认）阻塞等 *stopped；false 立即返回、之后用 poll 收取停止现场。长目标（卡死、死锁现场）用 false+poll"`
-	TimeoutS int `json:"timeout_s,omitempty" jsonschema:"本次动作超时秒数，默认 GDB_MCP_ACTION_TIMEOUT_S（15）；等 stopped 用 GDB_MCP_STOP_TIMEOUT_S（30）"`
+	Wait     *bool `json:"wait,omitempty" jsonschema:"run/continue/step/next/finish/stepi/nexti：true（默认）阻塞等 *stopped；false 立即返回、之后用 poll 收取停止现场。长目标（卡死、死锁现场）用 false+poll"`
+	TimeoutS int   `json:"timeout_s,omitempty" jsonschema:"本次动作超时秒数，默认 GDB_MCP_ACTION_TIMEOUT_S（15）；等 stopped 用 GDB_MCP_STOP_TIMEOUT_S（30）"`
 }
 
 // ActOutput 是 gdb_act 的结果事实。
@@ -109,25 +109,25 @@ type ActOutput struct {
 	State   string `json:"state"` // 动作后的会话状态
 
 	// 协议层事实
-	Terminal   string         `json:"terminal,omitempty"`   // ^done/^error/^running/^exit
-	Payload    map[string]any `json:"payload,omitempty"`    // MI 结构化结果（stack/bkpts/registers/memory…）
-	Console    string         `json:"console,omitempty"`    // 本命令期间 console 输出
-	Stopped    map[string]any `json:"stopped,omitempty"`    // *stopped 现场
-	Events     []string       `json:"events,omitempty"`     // 异步事件类型序列
-	TimedOut   bool           `json:"timed_out,omitempty"`  // 超时未等到 *stopped（正常事实，非异常）
-	InferiorGone bool         `json:"inferior_gone,omitempty"` // gdb 进程已退出
+	Terminal     string         `json:"terminal,omitempty"`      // ^done/^error/^running/^exit
+	Payload      map[string]any `json:"payload,omitempty"`       // MI 结构化结果（stack/bkpts/registers/memory…）
+	Console      string         `json:"console,omitempty"`       // 本命令期间 console 输出
+	Stopped      map[string]any `json:"stopped,omitempty"`       // *stopped 现场
+	Events       []string       `json:"events,omitempty"`        // 异步事件类型序列
+	TimedOut     bool           `json:"timed_out,omitempty"`     // 超时未等到 *stopped（正常事实，非异常）
+	InferiorGone bool           `json:"inferior_gone,omitempty"` // gdb 进程已退出
 
 	// 便捷字段
-	Translated string         `json:"translated,omitempty"` // remote 下 run→continue 的标注
-	BpNumber   string         `json:"bp_number,omitempty"`  // break/watch 创建的断点号
-	Value      string         `json:"value,omitempty"`      // print 的求值结果
-	Threads    []map[string]any `json:"threads,omitempty"`  // threads 列表
-	Registers  []map[string]any `json:"registers,omitempty"` // registers 列表
-	Frames     []map[string]any `json:"frames,omitempty"`   // bt 帧列表
-	Memory     string           `json:"memory,omitempty"`   // memory 读取的十六进制
+	Translated string           `json:"translated,omitempty"` // remote 下 run→continue 的标注
+	BpNumber   string           `json:"bp_number,omitempty"`  // break/watch 创建的断点号
+	Value      string           `json:"value,omitempty"`      // print 的求值结果
+	Threads    []map[string]any `json:"threads,omitempty"`    // threads 列表
+	Registers  []map[string]any `json:"registers,omitempty"`  // registers 列表
+	Frames     []map[string]any `json:"frames,omitempty"`     // bt 帧列表
+	Memory     string           `json:"memory,omitempty"`     // memory 读取的十六进制
 	MemoryAsm  []map[string]any `json:"memory_asm,omitempty"` // word_size=0 时的指令列表
-	Dangerous  bool             `json:"dangerous,omitempty"` // mem_write/var_assign 标记：不可回滚
-	Output     []string         `json:"output,omitempty"`    // output：inferior 输出缓冲
+	Dangerous  bool             `json:"dangerous,omitempty"`  // mem_write/var_assign 标记：不可回滚
+	Output     []string         `json:"output,omitempty"`     // output：inferior 输出缓冲
 
 	Code    string `json:"code,omitempty"`
 	Message string `json:"message,omitempty"`
@@ -158,13 +158,13 @@ type CloseEntry struct {
 
 // EndOutput 是 gdb_end 的结果事实。
 type EndOutput struct {
-	OK           bool         `json:"ok"`
-	Closed       []CloseEntry `json:"closed"`
-	AlreadyClosed []string    `json:"already_closed"`
-	NotFound     []string     `json:"not_found"`
-	Code         string       `json:"code,omitempty"`
-	Message      string       `json:"message,omitempty"`
-	Hint         string       `json:"hint,omitempty"`
+	OK            bool         `json:"ok"`
+	Closed        []CloseEntry `json:"closed"`
+	AlreadyClosed []string     `json:"already_closed"`
+	NotFound      []string     `json:"not_found"`
+	Code          string       `json:"code,omitempty"`
+	Message       string       `json:"message,omitempty"`
+	Hint          string       `json:"hint,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -188,18 +188,18 @@ type GdbProbe struct {
 
 // ListOutput 是 gdb_list 的结果事实（兼作环境观察面）。
 type ListOutput struct {
-	OK             bool             `json:"ok"`
-	Sessions       []SessionInfo    `json:"sessions"`
-	Total          int              `json:"total"`
-	Active         int              `json:"active"`
-	MaxSessions    int              `json:"max_sessions"`
-	ReaperIntervalS int             `json:"reaper_interval_s"`
-	SessionTTLS    int              `json:"session_ttl_s"`
-	PathMap        []PathMapEntry   `json:"path_map"`
-	GdbProbe       GdbProbe         `json:"gdb_probe"`
-	Code           string           `json:"code,omitempty"`
-	Message        string           `json:"message,omitempty"`
-	Hint           string           `json:"hint,omitempty"`
+	OK              bool           `json:"ok"`
+	Sessions        []SessionInfo  `json:"sessions"`
+	Total           int            `json:"total"`
+	Active          int            `json:"active"`
+	MaxSessions     int            `json:"max_sessions"`
+	ReaperIntervalS int            `json:"reaper_interval_s"`
+	SessionTTLS     int            `json:"session_ttl_s"`
+	PathMap         []PathMapEntry `json:"path_map"`
+	GdbProbe        GdbProbe       `json:"gdb_probe"`
+	Code            string         `json:"code,omitempty"`
+	Message         string         `json:"message,omitempty"`
+	Hint            string         `json:"hint,omitempty"`
 }
 
 // PathMapEntry 回显一条 Windows↔Ubuntu 路径映射。
