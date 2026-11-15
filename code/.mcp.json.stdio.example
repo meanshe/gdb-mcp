@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "gdb": {
+      "command": "/usr/local/bin/gdb-mcp",
+      "args": ["serve"],
+      "env": {
+        "GDB_MCP_MAX_SESSIONS": "4",
+        "GDB_MCP_PATH_MAP": "Z:/=/srv/workspaces/"
+      }
+    }
+  }
+}
