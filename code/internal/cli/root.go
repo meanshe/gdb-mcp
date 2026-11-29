@@ -37,8 +37,11 @@ func Execute() int {
 
 // NewRootCommand 构造根命令。
 //
-// 兼容性约束（与 ssh-mcp 相同）：MCP 客户端配置里往往不带 args，
-// 直接 `gdb-mcp` 拉起就必须能跑 stdio 服务，因此无子命令默认执行 serve。
+// 无子命令时按 stdin 形态自动选择传输（isInteractive）：
+//   - MCP 客户端以管道拉起 → stdio（兼容不带 args 的客户端配置）
+//   - 双击 exe / 终端直接运行 → HTTP 常驻（默认 127.0.0.1:18101）
+//
+// 显式 `serve` 始终按 serve 子命令的 --transport 参数走，不受此启发式影响。
 func NewRootCommand() *cobra.Command {
 	var gf globalFlags
 
@@ -50,13 +53,24 @@ func NewRootCommand() *cobra.Command {
 
 典型用法：
 
-  gdb-mcp serve            # 以 stdio 传输运行，供 MCP 客户端拉起（默认）
-  gdb-mcp serve --http     # 以 Streamable HTTP 传输常驻运行，用 token 鉴权
-  gdb-mcp version          # 查看版本号
-  gdb-mcp token            # 生成 MCP 访问 token`,
+  双击 exe / 直接运行             # HTTP 后台常驻（127.0.0.1:18101，token 鉴权）
+  gdb-mcp serve                  # stdio，供 MCP 客户端以管道拉起
+  gdb-mcp serve --transport http # Streamable HTTP 常驻，可加 --addr/--daemon
+  gdb-mcp version            # 查看版本号
+  gdb-mcp token              # 生成 MCP 访问 token
+
+无子命令时按 stdin 自动判定：管道→stdio，终端/双击→HTTP。
+显式 serve 不受影响。`,
 		SilenceUsage:  true,
 		SilenceErrors: false,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if isInteractive() {
+				// 双击/终端交互：HTTP 常驻且 daemon 化。
+				// 前台进程绑定在父环境（资源管理器/IDE/CI）的作业对象上，
+				// 父环境收尾时会被连带清理；daemon 用 CREATE_BREAKAWAY_FROM_JOB
+				// 脱离作业，保证服务独立存活，并落 pid/log 供 stop 管理。
+				return runServe(cmd, gf, serveOptions{transport: "http", transportChanged: true, daemon: true})
+			}
 			return runServe(cmd, gf, serveOptions{})
 		},
 	}

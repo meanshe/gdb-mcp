@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// newStopCommand 构造 stop 子命令：停掉 serve --http --daemon 的后台进程。
+// newStopCommand 构造 stop 子命令：停掉 serve --transport http --daemon 的后台进程。
 func newStopCommand(gf *globalFlags) *cobra.Command {
 	var (
 		pidFile string
@@ -17,7 +17,7 @@ func newStopCommand(gf *globalFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "stop",
 		Short: "停止后台常驻的 gdb-mcp 进程",
-		Long: `停止由 "gdb-mcp serve --http --daemon" 启动的后台进程。
+		Long: `停止由 "gdb-mcp serve --transport http --daemon" 启动的后台进程。
 
 进程收到终止信号后优雅关闭：停收新请求、杀掉全部 gdb 子进程、回收 reaper。
 

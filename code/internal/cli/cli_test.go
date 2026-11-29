@@ -186,3 +186,33 @@ func TestResolveHTTPAddrPrecedence(t *testing.T) {
 		t.Fatal("empty --addr must error")
 	}
 }
+
+// U32：传输归一化——--transport 优先，--http 为别名，冲突/非法值报错。
+func TestResolveTransport(t *testing.T) {
+	cases := []struct {
+		name     string
+		opts     serveOptions
+		wantHTTP bool
+		wantErr  bool
+	}{
+		{"default stdio", serveOptions{}, false, false},
+		{"alias http", serveOptions{http: true, httpChanged: true}, true, false},
+		{"explicit stdio", serveOptions{transport: "stdio", transportChanged: true}, false, false},
+		{"explicit http", serveOptions{transport: "http", transportChanged: true}, true, false},
+		{"transport wins over alias", serveOptions{transport: "http", transportChanged: true, http: false, httpChanged: true}, true, false},
+		{"conflict", serveOptions{transport: "stdio", transportChanged: true, http: true, httpChanged: true}, false, true},
+		{"invalid", serveOptions{transport: "grpc", transportChanged: true}, false, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := tc.opts
+			err := resolveTransport(&opts)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
+			}
+			if err == nil && opts.http != tc.wantHTTP {
+				t.Fatalf("http = %v, want %v", opts.http, tc.wantHTTP)
+			}
+		})
+	}
+}

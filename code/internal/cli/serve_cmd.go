@@ -22,16 +22,42 @@ import (
 
 // serveOptions 是 serve 子命令的参数集合。
 type serveOptions struct {
-	http           bool
-	addr           string
-	addrChanged    bool // --addr 是否被显式传入（区分「未传」与「传了空串」）
-	tokenPath      string
-	pidFile        string
-	logFile        string
-	daemon         bool
-	noAuth         bool
-	sessionTimeout time.Duration
-	configPath     string
+	transport        string // stdio（默认）或 http；对齐 k8sgpt/mcp-capi 的 --transport 惯例
+	transportChanged bool   // --transport 是否被显式传入
+	http             bool   // --http 是 --transport http 的兼容别名
+	httpChanged      bool   // --http 是否被显式传入
+	addr             string
+	addrChanged      bool // --addr 是否被显式传入（区分「未传」与「传了空串」）
+	tokenPath        string
+	pidFile          string
+	logFile          string
+	daemon           bool
+	noAuth           bool
+	sessionTimeout   time.Duration
+	configPath       string
+}
+
+// resolveTransport 归一化传输选择：显式 --transport 优先，--http 为兼容别名。
+// 两者指向不同传输时报错，避免静默覆盖造成误判。
+func resolveTransport(opts *serveOptions) error {
+	if opts.transportChanged {
+		switch opts.transport {
+		case "stdio":
+			if opts.httpChanged && opts.http {
+				return errors.New("--transport 与 --http 冲突：--transport stdio 表示 stdio 传输，但 --http 要求 HTTP")
+			}
+			opts.http = false
+		case "http":
+			opts.http = true
+		default:
+			return fmt.Errorf("--transport 只接受 stdio 或 http，收到 %q", opts.transport)
+		}
+		return nil
+	}
+	if opts.httpChanged && opts.http {
+		opts.http = true // 兼容别名：--http 等价于 --transport http
+	}
+	return nil
 }
 
 // newServeCommand 构造 serve 子命令。
@@ -46,26 +72,31 @@ func newServeCommand(gf *globalFlags) *cobra.Command {
 默认以 stdio 传输运行 —— MCP 客户端把它作为子进程拉起，
 客户端关闭 stdin 时进程退出。
 
-加 --http 切换为 Streamable HTTP 传输，进程常驻监听，
+用 --transport http 切换为 Streamable HTTP 传输，进程常驻监听，
 供远程 MCP 客户端（如 Windows 上的 WorkBuddy）通过 URL 接入。
+--http 是 --transport http 的兼容别名，行为一致。
 
 HTTP 监听地址解析优先级：--addr 显式传参 > GDB_MCP_HTTP_ADDR 环境变量
 > config.env 里的 GDB_MCP_HTTP_ADDR > 内置默认 127.0.0.1:18101。
 
-  gdb-mcp serve                             # stdio，由客户端拉起
-  gdb-mcp serve --http                      # HTTP 常驻（默认 127.0.0.1:18101）
-  gdb-mcp serve --http --daemon             # HTTP 常驻并转入后台
-  gdb-mcp serve --http --addr 0.0.0.0:18101 # 对局域网开放（token 鉴权仍在）
-  GDB_MCP_HTTP_ADDR=0.0.0.0:19000 gdb-mcp serve --http --daemon  # 配置化端口`,
+  gdb-mcp serve                                  # stdio，由客户端拉起
+  gdb-mcp serve --transport stdio                # stdio（显式）
+  gdb-mcp serve --transport http                 # HTTP 常驻（默认 127.0.0.1:18101）
+  gdb-mcp serve --transport http --daemon        # HTTP 常驻并转入后台
+  gdb-mcp serve --transport http --addr 0.0.0.0:18101  # 对局域网开放（token 鉴权仍在）
+  gdb-mcp serve --http                           # 兼容别名，等价于 --transport http`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.configPath = gf.configFile
 			opts.addrChanged = cmd.Flags().Changed("addr")
+			opts.transportChanged = cmd.Flags().Changed("transport")
+			opts.httpChanged = cmd.Flags().Changed("http")
 			return runServe(cmd, *gf, opts)
 		},
 	}
 
-	cmd.Flags().BoolVar(&opts.http, "http", false, "使用 Streamable HTTP 传输（默认 stdio）")
+	cmd.Flags().StringVar(&opts.transport, "transport", "stdio", "传输方式：stdio（默认）或 http（Streamable HTTP）")
+	cmd.Flags().BoolVar(&opts.http, "http", false, "兼容别名，等价于 --transport http（建议改用 --transport）")
 	cmd.Flags().StringVar(&opts.addr, "addr", "",
 		"HTTP 监听地址（默认取 GDB_MCP_HTTP_ADDR，再默认 127.0.0.1:18101）")
 	cmd.Flags().StringVar(&opts.tokenPath, "token-file", "", "token 文件路径（默认 ~/.config/gdb-mcp/token）")
@@ -81,8 +112,11 @@ HTTP 监听地址解析优先级：--addr 显式传参 > GDB_MCP_HTTP_ADDR 环�
 
 // runServe 是 serve 的实际执行体。
 func runServe(cmd *cobra.Command, gf globalFlags, opts serveOptions) error {
+	if err := resolveTransport(&opts); err != nil {
+		return err
+	}
 	if opts.daemon && !opts.http {
-		return errors.New("--daemon 只在 --http 模式下可用：stdio 传输必须由客户端拉起并管理生命周期")
+		return errors.New("--daemon 只在 HTTP 传输下可用：stdio 传输必须由客户端拉起并管理生命周期")
 	}
 
 	// HTTP 监听地址解析（daemon 分支之前完成：daemon 透传解析后的值，
@@ -279,7 +313,7 @@ func runDaemon(cmd *cobra.Command, opts serveOptions) error {
 		opts.pidFile = defaultPIDPath()
 	}
 
-	args := []string{"serve", "--http", "--addr", opts.addr, "--pid-file", opts.pidFile}
+	args := []string{"serve", "--transport", "http", "--addr", opts.addr, "--pid-file", opts.pidFile}
 	if opts.tokenPath != "" {
 		args = append(args, "--token-file", opts.tokenPath)
 	}
