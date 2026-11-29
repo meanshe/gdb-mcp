@@ -11,7 +11,20 @@ bad()  { echo "  [FAIL] $*"; FAIL=$((FAIL+1)); }
 hint() { echo "         ↳ $*"; }
 
 BIN="${GDB_MCP_BIN:-/opt/.vin/arm-devtools/bin/gdb-mcp}"
-[[ -x "$BIN" ]] || BIN="$(dirname "$0")/../dist/gdb-mcp-linux-$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)"
+if [[ ! -x "$BIN" ]]; then
+  ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+  ARCH="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)"
+  BIN="${ROOT}/dist/gdb-mcp-linux-${ARCH}"
+  if [[ ! -x "$BIN" ]]; then
+    ARCHIVE="${ROOT}/dist/packages/gdb-mcp-$(sed -n 's/^var Version = "\([^"]*\)"/\1/p' "${ROOT}/code/internal/version/version.go" | head -1)-linux-${ARCH}.tar.gz"
+    if [[ -f "$ARCHIVE" ]]; then
+      TMP_EXTRACT="$(mktemp -d)"
+      tar -xzf "$ARCHIVE" -C "$TMP_EXTRACT" ./bin/gdb-mcp
+      BIN="${TMP_EXTRACT}/bin/gdb-mcp"
+      trap 'rm -rf "$TMP_EXTRACT"' EXIT
+    fi
+  fi
+fi
 
 echo "== 1. 二进制与 CLI =="
 if [[ -x "$BIN" ]]; then

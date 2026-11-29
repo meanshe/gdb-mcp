@@ -22,9 +22,12 @@
 ### 1. 构建（任意平台，交叉编译）
 
 ```bash
-cd code
-./build.sh                 # linux/amd64 arm64 armv5 armv7 → dist/
+./build.sh all       # 根目录统一入口：检查 + 单测 + dev + 五平台分发包
+./build.sh dev       # 仅当前平台二进制 → dist/gdb-mcp[.exe]
+ls dist/packages/    # gdb-mcp-1.0.1-linux-amd64.tar.gz 等，每个附独立 .sha256
 ```
+
+`build.sh` / `build.cmd` 只暴露 `all` / `dev` / `deploy` / `clean` 四个指令；版本号只改 `code/internal/version/version.go`，脚本从代码读取。归档解压后为 Unix 骨架：`bin/gdb-mcp` + `etc/gdb-mcp/` + `man/` + `skills/gdb-mcp-debugging/`（SKILL.md + references/ + scripts/）+ `lib/` + `includes/` + `logs/`。`code/build.sh` 与 `code/Makefile` 仅为兼容转发。
 
 ### 2. 安装（开发主机）
 
@@ -34,19 +37,24 @@ source ~/.profile                        # 或重开 shell
 gdb-mcp version
 ```
 
-### 3. stdio 模式（客户端拉起，最简单）
+### 3. 双击运行（Windows）= HTTP 常驻服务
+
+双击 `bin/gdb-mcp.exe`（或终端直接运行无参数）自动启动 HTTP MCP 服务，默认 `127.0.0.1:18101`，token 自动生成于 `~/.config/gdb-mcp/token`。判定规则：stdin 是管道（MCP 客户端拉起）走 stdio；是控制台/双击走 HTTP **并自动转入后台常驻**（daemon 化脱离父进程作业对象，父窗口关闭不影响服务），pid 写 `~/.config/gdb-mcp/gdb-mcp.pid`，可用 `gdb-mcp stop` 停止。显式 `gdb-mcp serve` 不受影响，始终 stdio。
+
+### 4. stdio 模式（客户端拉起，最简单）
 
 ```json
 { "mcpServers": { "gdb": { "command": "/opt/.vin/arm-devtools/bin/gdb-mcp", "args": ["serve"] } } }
 ```
 
-### 4. Streamable HTTP 模式（推荐：开发主机常驻，Windows Agent 远程接入）
+### 5. 手动 HTTP 模式（推荐：开发主机常驻，Windows Agent 远程接入）
 
 ```bash
-gdb-mcp token                                    # 首次生成 ~/.config/gdb-mcp/token (0600)
-gdb-mcp serve --http --daemon                    # 默认监听 127.0.0.1:18101
-gdb-mcp serve --http --addr 0.0.0.0:18101 --daemon   # 对局域网开放（token 鉴权仍在）
-gdb-mcp stop --wait 10s                          # 幂等停止
+gdb-mcp token                                           # 首次生成 ~/.config/gdb-mcp/token (0600)
+gdb-mcp serve --transport http --daemon                 # 默认监听 127.0.0.1:18101
+gdb-mcp serve --transport http --addr 0.0.0.0:18101 --daemon  # 对局域网开放（token 鉴权仍在）
+gdb-mcp stop --wait 10s                                 # 幂等停止
+# --http 是 --transport http 的兼容别名；--transport stdio（默认）供 MCP 客户端拉起
 ```
 
 端口解析优先级：`--addr` 显式传参 > `GDB_MCP_HTTP_ADDR` 环境变量 > config.env > 默认 `127.0.0.1:18101`。
@@ -82,7 +90,7 @@ gdb_act    {action:"bt", max_frames:50}
 |---|---|---|
 | `GDB_MCP_GDB_CANDIDATES` | `gdb-multiarch:aarch64-linux-gnu-gdb:gdb` | 探测顺序 |
 | `GDB_MCP_PATH_MAP` | `Z:/=/srv/workspaces/` | Windows↔Ubuntu 路径翻译 |
-| `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | serve --http 默认监听地址（--addr 优先） |
+| `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | `serve --transport http` 默认监听地址（--addr 优先） |
 | `GDB_MCP_MAX_SESSIONS` | 4 | 并发会话额度 |
 | `GDB_MCP_SESSION_TTL_S` / `MAX_LIFETIME_S` | 1800 / 14400 | 空闲回收 / 绝对寿命 |
 | `GDB_MCP_ALLOW_SUDO` | true | elevated 会话开关 |

@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | 项目 | `gdb-mcp`（工作区 `E:/meanshe/gdb-mcp`） |
-| 版本 | v0.1.0（Go 实现已落地并通过 dev 主机真机验收） |
+| 版本 | v1.0.1（Go 实现已落地并通过 dev 主机真机验收） |
 | 日期 | 2026-11-15 |
 | 状态 | **已实现**：本文定义接口与行为，实现代码位于 `code/`，已通过单元测试、`-race`、InMemory 集成、真实 stdio 帧与 dev 主机（Ubuntu 24.04 / gdb 15.1）真机双层验收 |
 | 运行形态 | Go 静态二进制 `gdb-mcp`（`CGO_ENABLED=0`），MCP **stdio**（默认）或 **Streamable HTTP**（常驻，Bearer token），无运行时依赖 |
@@ -210,15 +210,18 @@ gdb_start ──▶ starting ──初始停止──▶ stopped ◀──*stopp
 | `GDB_MCP_MAX_SESSIONS` | 4 | 每会话 1 gdb + 1 ptrace |
 | `GDB_MCP_SESSION_TTL_S` / `MAX_LIFETIME_S` / `REAPER_INTERVAL_S` | 1800 / 14400 / 30 | 回收策略 |
 | `GDB_MCP_PATH_MAP` | `Z:/=/srv/workspaces/,Z:\=/srv/workspaces/` | 双向翻译（归一化去重、最长前缀、大小写不敏感、未命中透传） |
-| `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | serve --http 监听地址；优先级 `--addr` > env > config.env > 默认 |
+| `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | `serve --transport http` 监听地址；优先级 `--addr` > env > config.env > 默认 |
 | `GDB_MCP_LOG_LEVEL` | info | 全部 stderr；stdout 仅协议帧 |
 | `GDB_MCP_TOKEN_FILE` | `~/.config/gdb-mcp/token` | HTTP 凭据 |
 
 ### 3.5 CLI 与部署
 
 ```
-gdb-mcp                     # = serve（stdio，兼容无 args 配置）
-gdb-mcp serve --http --daemon    # 常驻（默认 127.0.0.1:18101；GDB_MCP_HTTP_ADDR / --addr 可改）
+gdb-mcp                          # stdin 管道→stdio（客户端拉起）；控制台/双击→HTTP 后台常驻（daemon 化脱离父作业对象）
+gdb-mcp serve                    # stdio（默认传输，不受 stdin 判定影响）
+gdb-mcp serve --transport stdio  # stdio（显式）
+gdb-mcp serve --transport http --daemon  # 常驻（默认 127.0.0.1:18101；GDB_MCP_HTTP_ADDR / --addr 可改）
+gdb-mcp serve --http --daemon    # 兼容别名，等价于 --transport http
 gdb-mcp token [--show|--rotate]
 gdb-mcp version [--short]
 gdb-mcp stop [--wait 10s]    # 幂等：缺文件/死进程/残留清理全成功

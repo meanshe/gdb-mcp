@@ -7,16 +7,16 @@
 #   PATH 追加 ~/.bashrc 与 ~/.profile（幂等，grep 守卫）
 #
 # 用法：
-#   ./scripts/install-ubuntu.sh [gdb-mcp二进制路径] [--arch linux-amd64] [--version 0.1.0]
+#   ./scripts/install-ubuntu.sh [gdb-mcp二进制路径] [--arch linux-amd64] [--version 1.0.1]
 #
-# 默认取脚本同目录 ../dist/gdb-mcp-<当前arch>。
+# 默认取仓库根目录 dist/gdb-mcp-<当前arch>（兼容新布局：dist/packages/ 归档内 bin/gdb-mcp）。
 # /opt 写入需要 sudo；脚本内部按需提权。
 set -euo pipefail
 
 PREFIX="/opt/.vin/arm-devtools"
 PKG_DIR="${PREFIX}/packages/gdb-mcp"
 BIN_DIR="${PREFIX}/bin"
-VERSION="0.1.0"
+VERSION="1.0.1"
 SRC=""
 ARCH=""
 
@@ -43,11 +43,22 @@ if [[ -z "$ARCH" ]]; then
 fi
 
 if [[ -z "$SRC" ]]; then
-  SRC="$(cd "$(dirname "$0")/.." && pwd)/dist/gdb-mcp-${ARCH}"
+  ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+  SRC="${ROOT}/dist/gdb-mcp-${ARCH}"
+  # 新布局：deploy 只产出 dist/packages/<归档>，从归档里取 bin/gdb-mcp
+  if [[ ! -f "$SRC" ]]; then
+    ARCHIVE="${ROOT}/dist/packages/gdb-mcp-${VERSION}-${ARCH}.tar.gz"
+    if [[ -f "$ARCHIVE" ]]; then
+      TMP_EXTRACT="$(mktemp -d)"
+      tar -xzf "$ARCHIVE" -C "$TMP_EXTRACT" ./bin/gdb-mcp
+      SRC="${TMP_EXTRACT}/bin/gdb-mcp"
+      trap 'rm -rf "$TMP_EXTRACT"' EXIT
+    fi
+  fi
 fi
 if [[ ! -f "$SRC" ]]; then
   echo "找不到二进制: $SRC" >&2
-  echo "先在构建机跑 ./build.sh ${ARCH/linux\//linux/}（如 linux/amd64），或显式传路径" >&2
+  echo "先在构建机跑 ./build.sh all 或 ./build.sh dev，或显式传二进制路径" >&2
   exit 1
 fi
 

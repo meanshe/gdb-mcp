@@ -54,10 +54,10 @@ dev 主机 15.1 实测：boom.core → SIGSEGV 正确投影。
 ## 提交纪律
 
 1. **原子提交**：一个逻辑变更一个 commit；能力+用例+文档同主题可同 commit，不同主题必须拆
-2. **提交前门禁**：`cd code && go vet ./... && go test ./...` 必过；碰 session/gdbmi/tools 的跑 `-race`
-3. **不提交**：`code/dist/`、`*.log`、pid/token、`.workbuddy/`、`__pycache__/`（已在 .gitignore）
+2. **提交前门禁**：根目录 `./build.sh all`（vet + 单测 + 五平台出包）必过；碰 session/gdbmi/tools 的另跑 `cd code && go test -race ./...`
+3. **不提交**：`dist/`、`*.log`、pid/token、`.workbuddy/`、`__pycache__/`（已在 .gitignore）
 4. **禁止**：`--no-verify`、`--amend` 已推送提交、一次性 `git add .`（先 `git status` 核对清单）
 
 ## 版本发布
 
-tag 用 `vX.Y.Z`（annotated）；`version.go` 与 build.sh 的 `VERSION` 同步改；发布 commit 单一职责 `build: release vX.Y.Z`。
+tag 用 `vX.Y.Z`（annotated）；版本号单一来源 `code/internal/version/version.go`，build.sh/build.cmd 从代码读取，脚本内不硬编码；发布 commit 单一职责 `build: release vX.Y.Z`。
