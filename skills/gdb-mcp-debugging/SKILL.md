@@ -1,6 +1,6 @@
 ---
 name: gdb-mcp-debugging
-description: "gdb-mcp 会话化远程调试。用于调试 Linux 主机/ARM 板程序：交互调试、coredump 分析、板端 gdbserver 远程、卡死 attach 排查、内存寄存器取证、多会话运维。触发词：调试、断点、崩溃、coredump、段错误、gdb、gdbserver、attach、卡死。"
+description: "gdb-mcp 会话化远程调试与 14 类高难度场景排查。用于调试 Linux 主机/ARM 板程序：崩溃复盘、死锁、竞态、内存泄漏、OOM、反向调试、线上 attach、无符号逆向、gdbserver、栈溢出。触发词：调试、断点、崩溃、coredump、段错误、gdb、gdbserver、attach、卡死、死锁、内存泄漏、OOM、watchpoint、反汇编。"
 ---
 
 # gdb-mcp 调试工作流
@@ -66,8 +66,25 @@ start{mode:"attach", pid, elevated:true(root 进程)} → threads → thread N �
 | TARGET_UNREACHABLE | nc 探活 + 查板上 gdbserver |
 | MI_TIMEOUT | 转 poll 或加 timeout_s |
 
+## 场景手册（14 个高难度场景）
+
+遇下列症状先读 `references/cases/<编号>.md`，再按手册命令链走；手册冲突以官方手册为准。
+
+| 编号 | 症状 | 编号 | 症状 |
+|---|---|---|---|
+| 01 | 崩溃 / Core Dump 复盘 | 08 | 反向调试 / 何时变错 |
+| 02 | 死锁 | 09 | 线上 Attach |
+| 03 | 竞态 / 数据竞争 | 10 | 卡死 / CPU 100% |
+| 04 | Heisenbug / 状态篡改 | 11 | 无符号 / stripped |
+| 05 | 越界 / UAF / 堆踩踏 | 12 | 嵌入式 gdbserver |
+| 06 | 内存泄漏 | 13 | 栈溢出 / 栈破坏 |
+| 07 | OOM vs 崩溃 | 14 | 高频低干扰采集 |
+
 ## 资产
 
+- `references/gdb-manual.pdf` — GDB 官方手册（一手权威）
+- `references/gdb-manual-index.md` — 场景→手册章节路由
+- `references/cases/*.md` — 14 个场景排查手册（现象→判据→命令链→经验→坑点→MCP 映射）
 - `references/mi-facts.md` — F1–F10 实测事实，改调用前先读
 - `references/prompt-patterns.md` — 话术→调用链模式
 - `references/board-debug-recipes.md` — 板端配方
