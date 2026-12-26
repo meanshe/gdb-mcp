@@ -12,10 +12,10 @@
 
 ```bash
 gdbserver --attach :1234 $(pidof app)     # 在跑 → attach
-gdbserver :1234 /home/pi/app              # 从头起
+gdbserver :1234 <BOARD_APP>               # 从头起
 ```
 ```
-gdb_start {mode:"remote", target:"板IP:1234", program:"Z:/build/app"}
+gdb_start {mode:"remote", target:"<BOARD_IP>:1234", program:"<WIN_DRIVE>:/build/app"}
 ```
 判据：frame 停在 `_start` = 连接与符号均正常。
 
@@ -25,10 +25,10 @@ gdb_start {mode:"remote", target:"板IP:1234", program:"Z:/build/app"}
 # 板端（重启失效；持久化进 /etc/sysctl.d/）
 echo "/tmp/core.%e.%p" > /proc/sys/kernel/core_pattern
 ulimit -c unlimited
-scp pi@板IP:/tmp/core.app.* Z:/cores/
+scp <USER>@<BOARD_IP>:/tmp/core.app.* <WIN_DRIVE>:/cores/
 ```
 ```
-gdb_start {mode:"core", program:"Z:/build/app", core:"Z:/cores/core.app.NNNN"}
+gdb_start {mode:"core", program:"<WIN_DRIVE>:/build/app", core:"<WIN_DRIVE>:/cores/core.app.NNNN"}
 bt → print → x/i $pc → 六段式报告
 ```
 ⚠️ aarch64 寄存器名 pc/lr/sp/x0，用 `x/i $pc`，勿照抄 x86 的 rip。

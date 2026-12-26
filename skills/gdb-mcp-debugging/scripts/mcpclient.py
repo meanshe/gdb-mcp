@@ -5,7 +5,7 @@
 
 用法（作为库）:
     from mcpclient import McpHttp
-    c = McpHttp("http://172.16.40.125:18101/mcp", token="<gdb-mcp token --show>")
+    c = McpHttp("http://<DEV_HOST>:18101/mcp", token="<gdb-mcp token --show>")
     c.init()
     sc, err = c.call("gdb_list", {})
     # sc: structuredContent(dict)；err: 业务错误的三要素文本（isError 场景）
@@ -92,7 +92,7 @@ class McpHttp:
 if __name__ == "__main__":
     import sys
     tok = sys.argv[1] if len(sys.argv) > 1 else ""
-    url = sys.argv[2] if len(sys.argv) > 2 else "http://172.16.40.125:18101/mcp"
+    url = sys.argv[2] if len(sys.argv) > 2 else "http://<DEV_HOST>:18101/mcp"
     c = McpHttp(url, tok)
     c.init()
     sc, err = c.call("gdb_list", {})

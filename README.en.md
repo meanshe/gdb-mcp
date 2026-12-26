@@ -6,14 +6,14 @@
 
 Resident on the dev host and powered by `gdb --interpreter=mi2`, it exposes session-based remote debugging to MCP clients (WorkBuddy / Claude and other agents): local run debugging, attach to a live process, `target remote` to a board-side gdbserver, and offline core-file analysis.
 
-Orthogonal to ssh-mcp: starting/stopping gdbserver and orchestrating board-side commands belong to ssh-mcp; gdb-mcp owns only the debug session. An agent on Windows edits code (Z: = samba-mounted `/srv/workspaces`); paths are translated bidirectionally with no manual conversion.
+Orthogonal to ssh-mcp: starting/stopping gdbserver and orchestrating board-side commands belong to ssh-mcp; gdb-mcp owns only the debug session. When the client and server use different path prefixes (e.g. a Windows agent editing code over a network mount on the dev host), configure `GDB_MCP_PATH_MAP` for automatic bidirectional translation with no manual conversion; translation is off by default and environment-agnostic.
 
 ## Features
 
 - **4 tools**: `gdb_start` / `gdb_act` (24 debug actions) / `gdb_end` / `gdb_list`, strongly typed schemas, zero custom protocol layer (official [go-sdk](https://github.com/modelcontextprotocol/go-sdk) v1.8.0)
 - **4 session modes**: `run` (local launch) / `attach` (process attach, cross-user elevated) / `remote` (gdbserver, auto-translates run→continue) / `core` (read-only post-mortem)
 - **Async debug flow**: `wait:false` + `poll` two-phase `*stopped` collection — matches observed gdb behavior (`^running` only acknowledges), so hung targets never block a synchronous wait
-- **Automatic path translation**: `GDB_MCP_PATH_MAP` (default `Z:/` ↔ `/srv/workspaces/`), Windows paths in, server paths out, responses reverse-translated
+- **Automatic path translation**: `GDB_MCP_PATH_MAP` (optional, off by default), client paths in, server paths out, responses reverse-translated
 - **Actionable errors**: every error carries code / message / hint / detail; the PTRACE_DENIED hint embeds the measured ptrace_scope value and process owner comparison
 - **Permission-friendly**: never changes your system — when yama blocks attach or `sudo -n` is unavailable, it gives copy-paste fix commands instead of jargon
 - **Engineered lifecycle**: session quota (default 4), idle/absolute TTL reclamation, `detach:true` keeps the inferior alive, no orphan gdb on service crash (Pdeathsig)
@@ -62,7 +62,7 @@ gdb-mcp stop --wait 10s                                 # idempotent stop
 Port resolution priority: `--addr` explicit > `GDB_MCP_HTTP_ADDR` env > config.env > default `127.0.0.1:18101`.
 
 ```json
-{ "mcpServers": { "gdb": { "type": "http", "url": "http://172.16.40.125:18101/mcp",
+{ "mcpServers": { "gdb": { "type": "http", "url": "http://<DEV_HOST>:18101/mcp",
   "headers": { "Authorization": "Bearer <gdb-mcp token --show>" } } } }
 ```
 
@@ -70,7 +70,7 @@ Port resolution priority: `--addr` explicit > `GDB_MCP_HTTP_ADDR` env > config.e
 
 ```text
 # Board-side remote debugging (start gdbserver on the board via ssh-mcp first)
-gdb_start  {mode:"remote", target:"172.16.40.127:1234", program:"Z:/app/build/app"}
+gdb_start  {mode:"remote", target:"<BOARD_IP>:1234", program:"<WIN_DRIVE>:/app/build/app"}
 gdb_act    {session, action:"break", expression:"main.c:42"}
 gdb_act    {session, action:"continue"}                     # returns *stopped snapshot on hit
 gdb_act    {session, action:"bt"} / print / registers / memory
@@ -80,7 +80,7 @@ gdb_end    {session, detach:true}                           # leave the target p
 gdb_act    {action:"continue", wait:false} → a few seconds later gdb_act {action:"poll"}
 
 # On-site core analysis (gcore inside a gdb session, bypassing apport/ptrace_scope)
-gdb_start  {mode:"core", program:"Z:/app/build/app", core:"Z:/var/crash/app.1234"}
+gdb_start  {mode:"core", program:"<WIN_DRIVE>:/app/build/app", core:"<WIN_DRIVE>:/var/crash/app.1234"}
 gdb_act    {action:"bt", max_frames:50}
 ```
 
@@ -91,7 +91,7 @@ gdb_act    {action:"bt", max_frames:50}
 | Key | Default | Description |
 |---|---|---|
 | `GDB_MCP_GDB_CANDIDATES` | `gdb-multiarch:aarch64-linux-gnu-gdb:gdb` | Probe order |
-| `GDB_MCP_PATH_MAP` | `Z:/=/srv/workspaces/` | Windows↔Ubuntu path translation |
+| `GDB_MCP_PATH_MAP` | empty (off) | Client↔server path translation, configure `<WIN_DRIVE>:/=<SERVER_ROOT>/` as needed |
 | `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | Default listen address for `serve --transport http` (--addr takes precedence) |
 | `GDB_MCP_MAX_SESSIONS` | 4 | Concurrent session quota |
 | `GDB_MCP_SESSION_TTL_S` / `MAX_LIFETIME_S` | 1800 / 14400 | Idle reclamation / absolute lifetime |
@@ -134,7 +134,7 @@ code/internal/mcp       Single SDK contact surface (registers 4 tools + error bo
 code/internal/tools     Pure business handlers (no SDK import)
 code/internal/session   Session state machine / gdb spawn / reaper / ptrace forensics
 code/internal/gdbmi     MI2 protocol client (stream abstraction, fake-pipe driven unit tests)
-code/internal/paths     Windows↔Ubuntu bidirectional path translation
+code/internal/paths     Client↔server bidirectional path translation
 code/internal/config    GDB_MCP_* env > config.env > default
 ```
 

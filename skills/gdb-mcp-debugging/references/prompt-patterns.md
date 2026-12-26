@@ -32,6 +32,6 @@
 
 ## 跨 MCP 组合话术
 
-> "板 172.16.40.127 /home/pi/app 起 gdbserver，主机调它，符号 Z:/app/build/app"
+> "板 `<BOARD_IP>` 上 `<BOARD_APP>` 起 gdbserver，主机调它，符号 `<WIN_DRIVE>:/app/build/app`"
 
 一句触发 ssh-mcp 起服务 → gdb-mcp remote → 路径翻译。关键：板上路径与主机符号路径两个坐标分开给——组合场景最大踩混点。

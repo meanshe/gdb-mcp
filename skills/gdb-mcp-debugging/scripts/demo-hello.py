@@ -2,7 +2,7 @@
 """demo-hello.py — 交互调试全链路演示（run/断点/命中/栈/单步/变量/退出）。
 
 前置：daemon 运行 + /tmp/hello 已按 scripts/sample-programs.md 编译。
-用法：python3 demo-hello.py <token> [http://172.16.40.125:18101/mcp]
+用法：python3 demo-hello.py <token> [http://<DEV_HOST>:18101/mcp]
 
 断言式输出：每步 PASS/FAIL + 关键事实；退出码非 0 即链路回归失败。
 （与 devcheck 的分工：devcheck 验服务端，本脚本验「Agent 视角的可用语义」。）
@@ -13,7 +13,7 @@ from mcpclient import McpHttp
 def main():
     if len(sys.argv) < 2:
         print("用法: demo-hello.py <token> [url]"); sys.exit(2)
-    url = sys.argv[2] if len(sys.argv) > 2 else "http://172.16.40.125:18101/mcp"
+    url = sys.argv[2] if len(sys.argv) > 2 else "http://<DEV_HOST>:18101/mcp"
     c = McpHttp(url, sys.argv[1])
     fails = 0
     def ck(name, ok, detail=""):

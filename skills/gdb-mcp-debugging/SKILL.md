@@ -10,7 +10,7 @@ description: "gdb-mcp 会话化远程调试与 14 类高难度场景排查。用
 ## 预检
 
 - `gdb_list` → `gdb_probe.ok=false` 时按 hint 装 gdb-multiarch 或查 daemon。
-- Windows 路径（`Z:/…`）自动翻译，`path_map` 核对；板端用板端原生路径。
+- 客户端路径（`<WIN_DRIVE>:/…`）在配置 `GDB_MCP_PATH_MAP` 后自动翻译，`path_map` 核对；板端用板端原生路径。
 
 ## 剧本
 

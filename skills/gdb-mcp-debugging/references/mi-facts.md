@@ -38,9 +38,9 @@ SDK 的 request ctx 在 tools/call **返回即 cancel**。被管进程（gdb）�
 - 可靠通道：**gdb 会话内 console `gcore <path>`**（inferior 是 gdb 子进程，天然 ptrace 权）；外部 `gcore` 二进制会被 yama ptrace_scope=1 拦兄弟进程。
 - 16.04 无 apport 场景走 `/proc/sys/kernel/core_pattern` 原生命名（core.%p），分析侧透明。
 
-## F8 · samba 挂载执行位
+## F8 · 网络挂载执行位
 
-dev 主机 Z: 盘 create mask 无执行位 → 从 Z: 直接 run 报 126（`During startup program exited with code 126`）。**这恰证明路径翻译成功**（文件已定位）。部署到 ~ 下 chmod +x 再 run。
+网络挂载共享 create mask 无执行位 → 从挂载路径直接 run 报 126（`During startup program exited with code 126`）。**这恰证明路径翻译成功**（文件已定位）。部署到 ~ 下 chmod +x 再 run。
 
 ## F9 · core-file 不发 *stopped（core 会话信号取证）
 

@@ -2,7 +2,7 @@
 
 > 目的：演示「自然语言 → Agent 自动编排 gdb-mcp 工具链」的最佳实践。
 > 每个示例三件套：**你对 WorkBuddy 说什么**、**Agent 实际调用链**、**预期效果判据**。
-> 前置：WorkBuddy 已接入 gdb-mcp（mcp.json 的 `gdb` 条目 + Trust 启用，daemon 监听 `172.16.40.125:18101`）。
+> 前置：WorkBuddy 已接入 gdb-mcp（mcp.json 的 `gdb` 条目 + Trust 启用，daemon 监听 `<DEV_HOST>:18101`）。
 
 ## 目录
 

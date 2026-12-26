@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""端到端实验：Windows 经 HTTP MCP 调试 125 上的 Ubuntu 程序。"""
-import urllib.request, json, sys, time
+"""端到端实验：MCP 客户端经 HTTP 调试远程主机上的程序。
 
-URL = "http://172.16.40.125:18101/mcp"
-TOK = "e4rUmXYKkCuxkLJwkO6BEhGzaSH0-f5ooA-pCzgD3IU"
+用法：GDB_MCP_TOKEN=$(gdb-mcp token --show) python3 demo-win-remote.py [url] [program]
+"""
+import urllib.request, json, sys, time, os
+
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://<DEV_HOST>:18101/mcp"
+TOK = os.environ.get("GDB_MCP_TOKEN", "<TOKEN>")
+PROGRAM = sys.argv[2] if len(sys.argv) > 2 else "<WIN_DRIVE>:/gdb-mcp-lab/lab"
 SID = None
 SEQ = 0
 
@@ -55,10 +59,10 @@ req({"jsonrpc": "2.0", "method": "initialize",
 post({"jsonrpc": "2.0", "method": "notifications/initialized"})
 print("MCP handshake OK, session:", SID)
 
-# 1. 启动：用 Windows Z:/ 路径，验证服务端路径翻译
-r = call("gdb_start", {"mode": "run", "program": "Z:/gdb-mcp-lab/lab",
+# 1. 启动：用客户端路径，验证服务端路径翻译（需配 GDB_MCP_PATH_MAP）
+r = call("gdb_start", {"mode": "run", "program": PROGRAM,
                        "name": "win-lab", "stop_at_entry": True})
-show("1. gdb_start (Z:/ path -> 125)", r)
+show("1. gdb_start (client path -> server)", r)
 sess = r.get("session") or r.get("payload", {}).get("session")
 if not sess:
     print("!! no session, abort"); sys.exit(1)

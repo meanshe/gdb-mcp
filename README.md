@@ -6,14 +6,14 @@
 
 常驻于开发主机，以 `gdb --interpreter=mi2` 为内核，向 MCP 客户端（WorkBuddy / Claude 等 Agent）提供会话化的远程调试能力：本机运行调试、attach 进程、`target remote` 连板端 gdbserver、core 文件离线分析。
 
-与 ssh-mcp 正交组合：gdbserver 的起停与板端命令编排归 ssh-mcp，gdb-mcp 只管调试会话本身。Windows 上的 Agent 改代码（Z: 盘 = samba 挂载的 /srv/workspaces），路径自动双向翻译，无需手工换算。
+与 ssh-mcp 正交组合：gdbserver 的起停与板端命令编排归 ssh-mcp，gdb-mcp 只管调试会话本身。客户端与服务端路径前缀不一致时（如 Windows Agent 经网络挂载访问开发主机），配好 `GDB_MCP_PATH_MAP` 后自动双向翻译，无需手工换算；默认不做映射，环境无关。
 
 ## 特性
 
 - **4 个工具**：`gdb_start` / `gdb_act`（24 个调试动作）/ `gdb_end` / `gdb_list`，强类型 schema，协议层零自研（官方 [go-sdk](https://github.com/modelcontextprotocol/go-sdk) v1.8.0）
 - **4 种会话模式**：`run`（本机启动）/ `attach`（附着进程，跨用户 elevated）/ `remote`（连 gdbserver，自动处理 run→continue 差异）/ `core`（只读取证）
 - **异步调试流**：`wait:false` + `poll` 两段式收取 `*stopped`——gdb 实测行为（^running 只是受理），卡死目标不被同步等待锁死
-- **路径自动翻译**：`GDB_MCP_PATH_MAP`（默认 `Z:/` ↔ `/srv/workspaces/`），Windows 路径进、服务端路径出，回显反译
+- **路径自动翻译**：`GDB_MCP_PATH_MAP`（可选，默认不启用），客户端路径进、服务端路径出，回显反译
 - **错误可操作**：每个错误带 code / message / hint / detail 四要素；PTRACE_DENIED 的 hint 内嵌实测 ptrace_scope 值与进程属主比对
 - **权限友好**：不替你改系统——attach 被 yama 拦、sudo -n 不可用时，给出可复制的修复命令而不是黑话
 - **工程化生命周期**：会话额度（默认 4）、空闲/绝对寿命回收、`detach:true` 让被调试进程存活、服务崩溃时 gdb 不留孤儿（Pdeathsig）
@@ -62,7 +62,7 @@ gdb-mcp stop --wait 10s                                 # 幂等停止
 端口解析优先级：`--addr` 显式传参 > `GDB_MCP_HTTP_ADDR` 环境变量 > config.env > 默认 `127.0.0.1:18101`。
 
 ```json
-{ "mcpServers": { "gdb": { "type": "http", "url": "http://172.16.40.125:18101/mcp",
+{ "mcpServers": { "gdb": { "type": "http", "url": "http://<DEV_HOST>:18101/mcp",
   "headers": { "Authorization": "Bearer <gdb-mcp token --show>" } } } }
 ```
 
@@ -70,7 +70,7 @@ gdb-mcp stop --wait 10s                                 # 幂等停止
 
 ```text
 # 板端 remote 调试（gdbserver 先用 ssh-mcp 在板上起好）
-gdb_start  {mode:"remote", target:"172.16.40.127:1234", program:"Z:/app/build/app"}
+gdb_start  {mode:"remote", target:"<BOARD_IP>:1234", program:"<WIN_DRIVE>:/app/build/app"}
 gdb_act    {session, action:"break", expression:"main.c:42"}
 gdb_act    {session, action:"continue"}                     # 命中后自动带 *stopped 现场
 gdb_act    {session, action:"bt"} / print / registers / memory
@@ -80,7 +80,7 @@ gdb_end    {session, detach:true}                           # 业务进程活着
 gdb_act    {action:"continue", wait:false} → 隔几秒 gdb_act {action:"poll"}
 
 # 现场 core 分析（gdb 会话内 gcore，绕开 apport/ptrace_scope）
-gdb_start  {mode:"core", program:"Z:/app/build/app", core:"Z:/var/crash/app.1234"}
+gdb_start  {mode:"core", program:"<WIN_DRIVE>:/app/build/app", core:"<WIN_DRIVE>:/var/crash/app.1234"}
 gdb_act    {action:"bt", max_frames:50}
 ```
 
@@ -91,7 +91,7 @@ gdb_act    {action:"bt", max_frames:50}
 | 键 | 默认 | 说明 |
 |---|---|---|
 | `GDB_MCP_GDB_CANDIDATES` | `gdb-multiarch:aarch64-linux-gnu-gdb:gdb` | 探测顺序 |
-| `GDB_MCP_PATH_MAP` | `Z:/=/srv/workspaces/` | Windows↔Ubuntu 路径翻译 |
+| `GDB_MCP_PATH_MAP` | 空（不启用） | 客户端↔服务端路径翻译，按需配置 `<WIN_DRIVE>:/=<SERVER_ROOT>/` |
 | `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | `serve --transport http` 默认监听地址（--addr 优先） |
 | `GDB_MCP_MAX_SESSIONS` | 4 | 并发会话额度 |
 | `GDB_MCP_SESSION_TTL_S` / `MAX_LIFETIME_S` | 1800 / 14400 | 空闲回收 / 绝对寿命 |
@@ -134,7 +134,7 @@ code/internal/mcp       唯一 SDK 接触面（注册 4 工具 + 错误边界）
 code/internal/tools     纯业务 Handler（不 import SDK）
 code/internal/session   会话状态机 / gdb spawn / reaper / ptrace 取证
 code/internal/gdbmi     MI2 协议客户端（流抽象，单测用假管道驱动）
-code/internal/paths     Windows↔Ubuntu 双向路径翻译
+code/internal/paths     客户端↔服务端双向路径翻译
 code/internal/config    GDB_MCP_* env > config.env > 默认
 ```
 

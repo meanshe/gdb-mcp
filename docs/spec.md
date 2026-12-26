@@ -8,7 +8,7 @@
 | 状态 | **已实现**：本文定义接口与行为，实现代码位于 `code/`，已通过单元测试、`-race`、InMemory 集成、真实 stdio 帧与 dev 主机（Ubuntu 24.04 / gdb 15.1）真机双层验收 |
 | 运行形态 | Go 静态二进制 `gdb-mcp`（`CGO_ENABLED=0`），MCP **stdio**（默认）或 **Streamable HTTP**（常驻，Bearer token），无运行时依赖 |
 | 目标平台 | Ubuntu 16.04+（gdb ≥ 7.11），linux/amd64、arm64、armv5、armv7；最低兼容 16.04，22.04+ 为实测基线 |
-| 参考基线 | `Z:/arm-toolkit-mcp/src/arm_debug_mcp`（GDB/MI 与会话语义）；`E:/meanshe/ssh-mcp`（工程结构 / 命名 / 配置 / 错误 / 验证规范） |
+| 参考基线 | 参考工程 A（GDB/MI 与会话语义）；ssh-mcp（工程结构 / 命名 / 配置 / 错误 / 验证规范） |
 
 ---
 
@@ -25,7 +25,7 @@
 | D5 | remote 下 run | **自动翻译 run→continue** 并标注 `translated` | 实测事实：`target remote` 后程序已由 gdbserver 启动，`-exec-run` 非法 |
 | D6 | 长目标语义 | `wait:false` + `poll`（两段式：^running 受理、*stopped 完成） | 继承参考工程 gdb 9.2 实测结论，15.1 复验成立 |
 | D7 | 权限模型 | `elevated` 开关（sudo -n）+ 失败时**实测值可观测**（ptrace_scope、属主比对进 hint） | 可观测性优先于开关；不替用户改系统 |
-| D8 | 路径翻译 | `GDB_MCP_PATH_MAP`（默认 `Z:/=/srv/workspaces/`）入口翻译、出参反显 | Agent 只见 Windows 路径；服务端只见 Linux 路径；映射唯一真相在配置 |
+| D8 | 路径翻译 | `GDB_MCP_PATH_MAP`（可选，默认不启用）入口翻译、出参反显 | Agent 只见客户端路径；服务端只见服务端路径；映射唯一真相在配置 |
 | D9 | 生命周期 | 并发 4、idle 1800s（stopped 也回收但 busy 不碰）、max_lifetime 4h、`detach` 放行 inferior | 每会话一个 gdb + 一个 ptrace；远程运维「调试完业务进程要活着」是刚需 |
 | D10 | 交付形态 | cobra（serve/version/token/stop）+ stdio/HTTP 双传输 + daemon；部署到 `/opt/.vin/arm-devtools/{packages,bin}` | 与 ssh-mcp v0.4.0 全套同构；arm-devtools 布局为团队约定 |
 
@@ -40,7 +40,7 @@
 | F5 | `sudo -n` 失败时 gdb 进程秒退、无任何 MI 输出 | 启动后 300ms 探活快速失败，报 `PERMISSION_DENIED` + sudoers 指引 |
 | F6 | gdb 对已无 inferior 的 `-exec-run` 秒回 `^running` 再静默退出 | waitStop 超时后必须 `-thread-info` 探活，否则 15s 才发现 dead |
 | F7 | 无 NOPASSWD sudo 时 devcheck 用兄弟进程 gcore 被拒 | core 用例改走 **gdb 会话 console `gcore`**（inferior 是 gdb 子进程，天然有 ptrace 权） |
-| F8 | samba 共享 create mask 无执行位 | 路径翻译断言以「文件已定位」（含 126 不可执行）为准，不以「可运行」为准 |
+| F8 | 网络挂载共享 create mask 无执行位 | 路径翻译断言以「文件已定位」（含 126 不可执行）为准，不以「可运行」为准 |
 | F9 | console `core-file` 只回 ^done，**不发 `*stopped`**——崩溃信号在 core 里而非事件流 | core 会话加载后主动取证：`$_siginfo.si_signo` + `-thread-info` 帧投影进 last_stop（signal-name/number/frame），否则 Agent 丢掉「死于什么信号」这一最关键事实 |
 | F10 | `-data-read-memory-bytes` 唯一选项是 `-o`（**字节偏移**，会把读起点推后），无 `-W`/`-l` | 发送朴素形态 `<addr> <len>`（7.11 兼容），word_size 改为结果侧按字分组 payload.words |
 
@@ -75,7 +75,7 @@ Windows WorkBuddy ──MCP HTTP(:18101, Bearer)──▶ Ubuntu 开发主机 gd
       │                                            │ exec: gdb-multiarch --interpreter=mi2
       │ ssh-mcp（另路）：板上起 gdbserver            │        │
       ▼                                            ▼        ▼
-   ARM 板 172.16.40.127:1234 ◀──────────────────── target remote ─┘
+   ARM 板 <BOARD_IP>:1234 ◀─────────────────────── target remote ─┘
 ```
 
 ### 2.1 目录树（与 ssh-mcp 同构）
@@ -209,7 +209,7 @@ gdb_start ──▶ starting ──初始停止──▶ stopped ◀──*stopp
 | `GDB_MCP_ACTION_TIMEOUT_S` / `STOP_TIMEOUT_S` / `ATTACH_TIMEOUT_S` | 15 / 30 / 20 | MI 超时矩阵 |
 | `GDB_MCP_MAX_SESSIONS` | 4 | 每会话 1 gdb + 1 ptrace |
 | `GDB_MCP_SESSION_TTL_S` / `MAX_LIFETIME_S` / `REAPER_INTERVAL_S` | 1800 / 14400 / 30 | 回收策略 |
-| `GDB_MCP_PATH_MAP` | `Z:/=/srv/workspaces/,Z:\=/srv/workspaces/` | 双向翻译（归一化去重、最长前缀、大小写不敏感、未命中透传） |
+| `GDB_MCP_PATH_MAP` | 空（不启用） | 双向翻译（归一化去重、最长前缀、大小写不敏感、未命中透传）；按需配 `<WIN_DRIVE>:/=<SERVER_ROOT>/` |
 | `GDB_MCP_HTTP_ADDR` | `127.0.0.1:18101` | `serve --transport http` 监听地址；优先级 `--addr` > env > config.env > 默认 |
 | `GDB_MCP_LOG_LEVEL` | info | 全部 stderr；stdout 仅协议帧 |
 | `GDB_MCP_TOKEN_FILE` | `~/.config/gdb-mcp/token` | HTTP 凭据 |
@@ -266,7 +266,7 @@ run+starti 停入口 / break main.main / break_list / continue 命中 / bt / reg
 
 ### 待办（板端上线后）
 
-`-remote` 端到端：ssh-mcp 在 172.16.40.127 起 `gdbserver :1234 /home/pi/app`，`gdb-mcp-devcheck -remote 172.16.40.127:1234` 验证 run→continue 翻译与 detach 存活（当前已验证 TARGET_UNREACHABLE 错误路径与本地 gdbserver 不可用时的降级行为）。
+`-remote` 端到端：ssh-mcp 在 `<BOARD_IP>` 起 `gdbserver :1234 <BOARD_APP>`，`gdb-mcp-devcheck -remote <BOARD_IP>:1234` 验证 run→continue 翻译与 detach 存活（当前已验证 TARGET_UNREACHABLE 错误路径与本地 gdbserver 不可用时的降级行为）。
 
 ---
 
