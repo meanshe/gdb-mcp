@@ -2,7 +2,7 @@
   "mcpServers": {
     "gdb": {
       "type": "http",
-      "url": "http://172.16.40.125:18101/mcp",
+      "url": "http://<DEV_HOST>:18101/mcp",
       "headers": { "Authorization": "Bearer <token：在开发主机上 gdb-mcp token --show 获取>" }
     }
   }

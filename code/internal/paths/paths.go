@@ -1,22 +1,22 @@
-// Package paths 做 Windows↔Ubuntu 双向路径翻译。
+// Package paths 做客户端↔服务端双向路径翻译。
 //
-// 背景：Agent 在 Windows 上工作，工程目录经 samba 挂载为 Z: 盘；
-// gdb-mcp 进程跑在 Ubuntu 上，同一个文件在 Ubuntu 侧是 /srv/smb/win/...。
-// 调用方（Agent）只知道 Windows 路径，服务端只知道 Linux 路径，
+// 背景：MCP 客户端与 gdb-mcp 服务端可能位于不同主机、对同一文件使用不同
+// 路径前缀（如客户端经网络挂载看到的盘符 vs 服务端实际路径）。
+// 调用方（Agent）只知道客户端路径，服务端只知道服务端路径，
 // 两套路径的映射关系只存在于挂载配置里。
 //
 // 规则来自配置 GDB_MCP_PATH_MAP，格式：
 //
-//	"Z:/=/srv/smb/win/,Z:\\=/srv/smb/win/"
+//	"<WIN_PREFIX>:/=<SERVER_ROOT>/,<WIN_PREFIX>:\=<SERVER_ROOT>/"
 //
-// 逗号分隔，每项 "winPrefix=linuxPrefix"。前缀比较不区分大小写
-// （Windows 盘符大小写不敏感），且同时接受 / 与 \ 作为分隔符。
+// 逗号分隔，每项 "clientPrefix=serverPrefix"。前缀比较不区分大小写
+// （盘符大小写不敏感），且同时接受 / 与 \ 作为分隔符。
 //
-// ToLinux：入参翻译（Agent → 服务端），命中前缀则替换并归一为 / 分隔。
-// ToWindows：出参反译（服务端 → 回显），用最长 linux 前缀换回 Windows 前缀。
+// ToLinux：入参翻译（客户端 → 服务端），命中前缀则替换并归一为 / 分隔。
+// ToWindows：出参反译（服务端 → 回显），用最长服务端前缀换回客户端前缀。
 //
 // 翻译是纯函数、幂等失败安全：没有命中任何前缀时原样返回，
-// 因此不使用 samba 的环境零影响。
+// 因此未配置 GDB_MCP_PATH_MAP 的环境零影响。
 package paths
 
 import (

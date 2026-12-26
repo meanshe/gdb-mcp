@@ -3,7 +3,7 @@
 //
 // 用法（任一能连通 18101 的机器）：
 //
-//	demo-core [-url http://172.16.40.125:18101/mcp] [-token <gdb-mcp token --show>]
+//	demo-core [-url http://<DEV_HOST>:18101/mcp] [-token <gdb-mcp token --show>]
 //	         [-program /tmp/boom] [-core /tmp/boom.core]
 //
 // 前置：目标机存在带 -g 符号的可执行体与对应 core（gdb batch `gcore` 或系统 core）。
@@ -130,7 +130,7 @@ func arr(m map[string]any, k string) []any {
 }
 
 func main() {
-	url := flag.String("url", "http://172.16.40.125:18101/mcp", "MCP Streamable HTTP 端点")
+	url := flag.String("url", "http://127.0.0.1:18101/mcp", "MCP Streamable HTTP 端点")
 	tok := flag.String("token", "", "Bearer token（gdb-mcp token --show）")
 	prog := flag.String("program", "/tmp/boom", "崩溃程序（带 -g 符号）")
 	core := flag.String("core", "/tmp/boom.core", "core 文件路径")

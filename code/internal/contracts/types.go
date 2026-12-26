@@ -16,17 +16,17 @@ package contracts
 
 // SubstitutePath 是一条 DWARF 路径重映射（构建机路径 → 服务端可见路径）。
 type SubstitutePath struct {
-	From string `json:"from" jsonschema:"原路径前缀（DWARF 中记录的编译时路径，如 /srv/workspaces/app）"`
-	To   string `json:"to" jsonschema:"替换为的路径前缀（服务端实际可见路径，如经 samba 映射后的路径）"`
+	From string `json:"from" jsonschema:"原路径前缀（DWARF 中记录的编译时路径，如 /build/app）"`
+	To   string `json:"to" jsonschema:"替换为的路径前缀（服务端实际可见路径，如经挂载映射后的路径）"`
 }
 
 // StartInput 是 gdb_start 的参数契约。
 type StartInput struct {
 	Mode    string   `json:"mode,omitempty" jsonschema:"会话模式：run→本机启动并调试程序；attach→附着到运行中的进程 pid；remote→连接 gdbserver（target host:port）；core→分析 core 文件（program+core，只读会话）。默认 run"`
-	Program string   `json:"program,omitempty" jsonschema:"被调试程序路径。run/core 必填，remote 可选（提供则加载符号）。可填 Windows 路径（如 Z:/app/build/hello），命中 GDB_MCP_PATH_MAP 时自动翻译为服务端路径"`
+	Program string   `json:"program,omitempty" jsonschema:"被调试程序路径。run/core 必填，remote 可选（提供则加载符号）。可填客户端路径（如 <WIN_DRIVE>:/app/build/hello），命中 GDB_MCP_PATH_MAP 时自动翻译为服务端路径"`
 	Args    []string `json:"args,omitempty" jsonschema:"传给被调试程序的命令行参数"`
 	PID     int      `json:"pid,omitempty" jsonschema:"attach 模式：目标进程号"`
-	Target  string   `json:"target,omitempty" jsonschema:"remote 模式：gdbserver 地址 host:port（如 172.16.40.127:1234）。注意 remote 会话程序已停在入口，用 continue 而不是 run"`
+	Target  string   `json:"target,omitempty" jsonschema:"remote 模式：gdbserver 地址 host:port（如 <BOARD_IP>:1234）。注意 remote 会话程序已停在入口，用 continue 而不是 run"`
 	Core    string   `json:"core,omitempty" jsonschema:"core 模式：core 文件路径（同样支持 Windows 路径翻译）"`
 
 	Name string `json:"name,omitempty" jsonschema:"会话名，复用键；字母数字开头，可含 _ . -，最长 64 字符；留空自动生成 dbg-<12hex>"`

@@ -36,7 +36,7 @@ func New(rt *tools.Runtime) (*sdk.Server, error) {
 			"mode=remote 连接 gdbserver（target=host:port，程序已停在入口，用 continue 起跑）；"+
 			"mode=core 分析 core 文件（只读会话）。"+
 			"交叉调试用 sysroot/substitute_path/extra_search_dirs 辅助符号与源码解析。"+
-			"程序路径可填 Windows 盘符路径（如 Z:/...），命中 GDB_MCP_PATH_MAP 时自动翻译为服务端路径。",
+			"程序路径可填客户端盘符路径（如 <WIN_DRIVE>:/...），命中 GDB_MCP_PATH_MAP 时自动翻译为服务端路径。",
 		tools.StartHandler, contracts.StartInput{}, contracts.StartOutput{})
 
 	register(srv, rt, "gdb_act",

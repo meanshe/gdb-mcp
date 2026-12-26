@@ -67,8 +67,9 @@ const (
 	// 默认 HTTP 监听地址：18101 避开 arm-toolkit-mcp(8001) / ssh-mcp(8002) 等常用端口，
 	// 且 >1024 免 root。开发主机局域网接入时改 GDB_MCP_HTTP_ADDR=0.0.0.0:18101。
 	defaultHTTPAddr = "127.0.0.1:18101"
-	// 默认路径映射：与开发主机 samba 挂载约定一致（Z: ↔ \\172.16.40.125\workspaces）。
-	defaultPathMap = `Z:/=/srv/workspaces/,Z:\=/srv/workspaces/`
+	// 默认不启用路径映射（环境无关）；跨机场景由 GDB_MCP_PATH_MAP 按需配置，
+	// 格式见 config/config.env.example 的占位符示例。
+	defaultPathMap = ""
 )
 
 // Load 按 env > config.env > 默认值 的优先级加载配置。

@@ -39,8 +39,8 @@ func TestDefaults(t *testing.T) {
 	if c.MinGdbMajor != 7 || c.MinGdbMinor != 11 {
 		t.Errorf("min gdb = %d.%d", c.MinGdbMajor, c.MinGdbMinor)
 	}
-	if c.PathMap == "" {
-		t.Error("PathMap default must be set")
+	if c.PathMap != "" {
+		t.Errorf("PathMap default must be empty (environment-agnostic), got %q", c.PathMap)
 	}
 	if c.HTTPAddr != "127.0.0.1:18101" {
 		t.Errorf("HTTPAddr default = %q, want 127.0.0.1:18101", c.HTTPAddr)
