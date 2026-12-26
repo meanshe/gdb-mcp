@@ -1,3 +1,5 @@
+> 中文 | [English](README.en.md)
+
 # gdb-mcp
 
 **GDB 调试会话管理 MCP Server**——面向嵌入式 Linux 研发工作流（Ubuntu 开发主机 + ARM 板卡）的生产级 MCP 工具。
